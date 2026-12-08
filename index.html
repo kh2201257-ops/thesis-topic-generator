@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ThesisAI" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2232/2232688.png" />
+  <title>Thesis Topic Generator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      -webkit-tap-highlight-color: transparent;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-4 max-w-md mx-auto">
+
+  <header class="py-4 flex items-center justify-between border-b border-slate-800">
+    <div>
+      <h1 class="text-xl font-bold text-blue-400">Thesis Topic Generator</h1>
+      <p class="text-xs text-slate-400">مساعدك الذكي لاختيار عنوان المذكرة</p>
+    </div>
+    <button onclick="toggleApiModal()" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-full border border-slate-700">
+      🔑 API Key
+    </button>
+  </header>
+
+  <main class="flex-1 my-4 space-y-4">
+    <div class="bg-slate-900 p-4 rounded-2xl border border-slate-800 space-y-3 shadow-lg">
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">التخصص الجامعي</label>
+        <input id="major" type="text" placeholder="مثال: علوم اقتصادية، مالية، إعلام آلي..." 
+          class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">المستوى</label>
+          <select id="level" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none">
+            <option value="ليسانس (Bachelor)">ليسانس</option>
+            <option value="ماستر (Master)" selected>ماستر</option>
+            <option value="دكتوراه (PhD)">دكتوراه</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">لغة العناوين</label>
+          <select id="language" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none">
+            <option value="العربية" selected>العربية</option>
+            <option value="الفرنسية">الفرنسية</option>
+            <option value="الإنجليزية">الإنجليزية</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">كلمات مفتاحية أو موضوع يهمك (اختياري)</label>
+        <input id="keywords" type="text" placeholder="مثال: التضخم، الذكاء الاصطناعي، البنوك..." 
+          class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500" />
+      </div>
+
+      <button id="generateBtn" onclick="generateTopics()" 
+        class="w-full bg-blue-600 hover:bg-blue-500 active:scale-95 transition text-white font-semibold py-3 rounded-xl shadow-md">
+        ✨ توليد 5 عناوين مقترحة
+      </button>
+    </div>
+
+    <div id="loader" class="hidden text-center py-6 space-y-2">
+      <div class="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
+      <p class="text-xs text-slate-400">الذكاء الاصطناعي يصيغ العناوين الأكاديمية...</p>
+    </div>
+
+    <div id="results" class="space-y-3"></div>
+  </main>
+
+  <div id="apiModal" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-700 p-5 rounded-2xl w-full max-w-sm space-y-3">
+      <h2 class="text-base font-bold">إعداد مفتاح Gemini API</h2>
+      <p class="text-xs text-slate-400">أدخل مفتاحك من Google AI Studio (يُحفظ في هاتفك فقط):</p>
+      <input id="apiKeyInput" type="password" placeholder="AIzaSy..." 
+        class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+      <div class="flex justify-end gap-2">
+        <button onclick="toggleApiModal()" class="px-4 py-2 text-xs text-slate-400">إلغاء</button>
+        <button onclick="saveApiKey()" class="bg-blue-600 px-4 py-2 rounded-xl text-xs font-semibold">حفظ المفتاح</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.onload = () => {
+      const savedKey = localStorage.getItem('gemini_api_key');
+      if (savedKey) document.getElementById('apiKeyInput').value = savedKey;
+      else toggleApiModal();
+    };
+
+    function toggleApiModal() {
+      document.getElementById('apiModal').classList.toggle('hidden');
+    }
+
+    function saveApiKey() {
+      const key = document.getElementById('apiKeyInput').value.trim();
+      if (!key) return alert('الرجاء إدخال المفتاح');
+      localStorage.setItem('gemini_api_key', key);
+      toggleApiModal();
+    }
+
+    async function generateTopics() {
+      const apiKey = localStorage.getItem('gemini_api_key');
+      if (!apiKey) return toggleApiModal();
+
+      const major = document.getElementById('major').value.trim();
+      const level = document.getElementById('level').value;
+      const language = document.getElementById('language').value;
+      const keywords = document.getElementById('keywords').value.trim();
+
+      if (!major) return alert('اكتب التخصص الجامعي أولاً');
+
+      const btn = document.getElementById('generateBtn');
+      const loader = document.getElementById('loader');
+      const resultsDiv = document.getElementById('results');
+
+      btn.disabled = true;
+      loader.classList.remove('hidden');
+      resultsDiv.innerHTML = '';
+
+      const prompt = `أنت مستشار أكاديمي خبير. اقترح 5 عناوين مذكرات تخرج أكاديمية دقيقة ومبتكرة.
+      التخصص: ${major}
+      المستوى: ${level}
+      اللغة المطلوبة للإجابة: ${language}
+      كلمات مفتاحية: ${keywords || 'عام'}
+      
+      أرجع الإجابة بصيغة JSON فقط كمصفوفة كائنات بدون أي نص إضافي:
+      [{"title": "العنوان", "problem": "الإشكالية الرئيسية", "methodology": "المنهج المقترح"}]`;
+
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: "application/json" }
+          })
+        });
+
+        const data = await res.json();
+        if (data.error) throw new Error(data.error.message);
+
+        const topics = JSON.parse(data.candidates[0].content.parts[0].text);
+
+        topics.forEach((item, index) => {
+          const card = document.createElement('div');
+          card.className = 'bg-slate-900 border border-slate-800 p-4 rounded-2xl space-y-2 shadow';
+          card.innerHTML = `
+            <div class="flex justify-between items-start gap-2">
+              <h3 class="font-bold text-sm text-blue-300 leading-snug">${index + 1}. ${item.title}</h3>
+              <button onclick="copyText('${item.title.replace(/'/g, "\\'")}')" class="text-xs bg-slate-800 px-2.5 py-1 rounded-lg text-slate-300 shrink-0">نسخ</button>
+            </div>
+            <p class="text-xs text-slate-300"><span class="text-slate-500 font-semibold">الإشكالية:</span> ${item.problem}</p>
+            <p class="text-xs text-slate-400"><span class="text-slate-500 font-semibold">المنهج:</span> ${item.methodology}</p>
+          `;
+          resultsDiv.appendChild(card);
+        });
+      } catch (err) {
+        alert('حدث خطأ: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        loader.classList.add('hidden');
+      }
+    }
+
+    function copyText(text) {
+      navigator.clipboard.writeText(text);
+      alert('تم نسخ العنوان!');
+    }
+  </script>
+</body>
+</html>
